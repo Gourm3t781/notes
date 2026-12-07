@@ -1,111 +1,131 @@
 
-## Файл 1: Student.java (родитель)
+---
 
-Родитель знает ФИО и курс, умеет печатать информацию. Как считать стипендию — не знает, поэтому такие методы абстрактные.
+Золотые правила для контрольной (выучи наизусть)
 
-```java
-package arraylist;
+1. Дженерик (<T>) — это просто "заглушка" для типа данных. Вместо T может быть Integer, String или даже твой собственный класс. Пишется в треугольных скобках.
+2. Set — это коллекция, где нет повторяющихся элементов.
+3. TreeSet — это Set, который автоматически сортирует элементы (числа по возрастанию, строки по алфавиту).
+4. HashSet — это Set, который не сортирует элементы (выводит в случайном порядке), но работает быстрее.
 
-public abstract class Student {
-    protected String fio;
-    protected int kurs;
+---
 
-    public Student(String fio, int kurs) {
-        this.fio = fio;
-        this.kurs = kurs;
-    }
+Шаблон: Обобщенный класс с TreeSet
 
-    // --- ОБЫЧНЫЕ МЕТОДЫ (с телом) ---
-    public String getFio() {
-        return fio;
-    }
+Допустим, задание: "Описать обобщенный класс MyCollection<T>, который хранит уникальные элементы в отсортированном виде. Реализовать добавление, удаление и вывод".
 
-    public void printInfo() {
-        System.out.println("Студент: " + fio + " | Курс: " + kurs);
-    }
+Разделим на 2 файла.
 
-    // --- АБСТРАКТНЫЕ МЕТОДЫ (без тела) ---
-    // Родитель не знает, сколько стипендия, пусть решает наследник
-    public abstract double calculateScholarship();
-
-    // И не знает точный тип студента
-    public abstract String getType();
-}
-```
-
-## Файл 2: ContractStudent.java (наследник)
-
-Платный студент: дополнительное поле price (стоимость обучения) и реализация обоих абстрактных методов.
+Файл 1: MyCollection.java (Дженерик + Set)
 
 ```java
-package arraylist;
+import java.util.TreeSet;
+import java.util.Iterator;
 
-public class ContractStudent extends Student {
-    private double price; // Стоимость обучения
+// Буква T в скобках означает, что класс обобщенный (Generic)
+public class MyCollection<T> {
+    // Внутри храним TreeSet (он отсортирует и уберет дубликаты)
+    private TreeSet<T> set;
 
-    // Конструктор
-    public ContractStudent(String fio, int kurs, double price) {
-        super(fio, kurs); // Передаем ФИО и курс родителю
-        this.price = price;
+    public MyCollection() {
+        set = new TreeSet<T>();
     }
 
-    // Реализуем абстрактный метод из родителя
-    @Override
-    public double calculateScholarship() {
-        // Платники стипендию не получают
-        return 0.0;
+    // Добавление элемента
+    public void add(T item) {
+        set.add(item); // TreeSet сам проверит на дубликат
     }
 
-    // Реализуем второй абстрактный метод
-    @Override
-    public String getType() {
-        return "Платный студент (Долг за учебу: " + price + ")";
+    // Удаление элемента
+    public void del(T item) {
+        set.remove(item);
+    }
+
+    // Вывод на экран через итератор (как любят преподы)
+    public void print() {
+        System.out.print("Элементы: ");
+        Iterator<T> it = set.iterator();
+        while (it.hasNext()) {
+            System.out.print(it.next() + " ");
+        }
+        System.out.println();
+    }
+    
+    // Проверка на пустоту
+    public boolean isEmpty() {
+        return set.isEmpty();
     }
 }
 ```
 
-## Файл 3: Main.java (запуск)
-
-Ввод с клавиатуры и проверка всех методов. Строку с new Student не раскомментируй — абстрактный класс нельзя создать напрямую, компилятор выдаст ошибку.
+Файл 2: Main.java (Демонстрация работы)
 
 ```java
-package arraylist;
-import java.util.Scanner;
+public class Main {
+    public static void main(String[] args) {
+        // 1. Работа с числами (Integer)
+        MyCollection<Integer> numbers = new MyCollection<>();
+        numbers.add(5);
+        numbers.add(2);
+        numbers.add(5); // Дубликат не добавится!
+        numbers.add(8);
+        
+        System.out.println("--- Числа ---");
+        numbers.print(); // Выведет: 2 5 8 (TreeSet отсортировал сам!)
+
+        // 2. Работа со строками (String)
+        MyCollection<String> words = new MyCollection<>();
+        words.add("Java");
+        words.add("Apple");
+        words.add("Java"); // Дубликат не добавится!
+        
+        System.out.println("\n--- Строки ---");
+        words.print(); // Выведет: Apple Java (по алфавиту)
+        
+        // 3. Удаление
+        words.del("Java");
+        System.out.println("\nПосле удаления Java:");
+        words.print();
+    }
+}
+```
+
+---
+
+Если попадется задание на чистом Set (без дженериков)
+
+Если завтра дадут просто: "Создать множество чисел, найти сумму/пересечение/объединение", используй этот шаблон:
+
+```java
+import java.util.TreeSet;
+import java.util.Iterator;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        Scanner scL = new Scanner(System.in);
-
-        System.out.println("--- Ввод данных ---");
-        System.out.print("Введите ФИО: ");
-        String fio = scL.nextLine();
-
-        System.out.print("Введите курс: ");
-        int kurs = sc.nextInt();
-
-        System.out.print("Введите стоимость обучения: ");
-        double price = sc.nextDouble();
-
-        // Создаем конкретного наследника
-        ContractStudent student = new ContractStudent(fio, kurs, price);
-
-        System.out.println("--- Результат ---");
-
-        // 1. Обычный метод родителя
-        student.printInfo();
-
-        // 2. Реализованный абстрактный метод
-        System.out.println("Тип: " + student.getType());
-
-        // 3. Расчет стипендии
-        System.out.println("Стипендия: " + student.calculateScholarship() + " руб.");
-
-        // 4. Если препод спросит: "А можно создать обычного Student?"
-        // new Student("Иванов", 1); // ОШИБКА! Абстрактный класс.
-
-        sc.close();
-        scL.close();
+        // Создаем множество целых чисел
+        TreeSet<Integer> mySet = new TreeSet<>();
+        
+        // Добавляем (дубликаты игнорируются)
+        mySet.add(10);
+        mySet.add(5);
+        mySet.add(10); // Проигнорируется
+        
+        // Печать через цикл for-each (самый простой способ, если препод разрешает)
+        System.out.println("Множество: " + mySet); 
+        
+        // Проверка на наличие
+        if (mySet.contains(5)) {
+            System.out.println("5 есть в множестве");
+        }
+        
+        // Итератор (классика)
+        Iterator<Integer> it = mySet.iterator();
+        while (it.hasNext()) {
+            Integer x = it.next();
+            // тут можно что-то сделать с x
+        }
     }
 }
 ```
+
+---
