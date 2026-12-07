@@ -1,180 +1,124 @@
 
-## Файл 1: Сущность.java
 
-Сущность меняешь на нужное слово (Student, Tovar, Car), а pole1 и pole2 — на характеристики (например, name и price). Обычно одно поле строковое, одно числовое (если дробное — ставь double).
+---
+
+Файл 1: MyGenericSet.java (Сам шаблон)
 
 ```java
-package arraylist;
-import java.util.Comparator;
+import java.util.TreeSet;
+import java.util.Iterator;
 
-public class Сущность {
-    // 1. Поля (обычно одно строковое, одно числовое)
-    private String pole1; // Например, name, fio, model
-    private int pole2;    // Например, price, kurs, speed
+// <T> — это "заглушка" для типа данных (Generic). 
+// Вместо T мы потом скажем: "работай с Integer" или "работай со String".
+public class MyGenericSet<T> {
+    
+    // Поле set типа TreeSet. 
+    // TreeSet — это коллекция, которая:
+    // 1. НЕ ХРАНИТ дубликаты (одинаковые элементы просто не добавятся).
+    // 2. АВТОМАТИЧЕСКИ СОРТИРУЕТ элементы (числа по возрастанию, строки по алфавиту).
+    // <T> означает, что внутрь мы будем класть элементы того типа, который указали в классе.
+    private TreeSet<T> set;
 
-    // 2. Конструктор
-    public Сущность(String pole1, int pole2) {
-        this.pole1 = pole1;
-        this.pole2 = pole2;
+    // Конструктор: создаем пустое дерево, когда пишем new MyGenericSet<>() в Main.
+    public MyGenericSet() {
+        set = new TreeSet<T>();
     }
 
-    // 3. Геттеры (нужны для поиска и сортировки)
-    public String getPole1() { return pole1; }
-    public int getPole2() { return pole2; }
-
-    // 4. Красивый вывод
-    public String toString() {
-        return "Pole1: " + pole1 + " | Pole2: " + pole2;
+    // Конструктор для копирования (нужен для метода объединения).
+    // Принимает готовый TreeSet и сохраняет его.
+    public MyGenericSet(TreeSet<T> set) {
+        this.set = set;
     }
 
-    // 5. Компараторы (правила сортировки)
+    // Метод ДОБАВЛЕНИЯ. Принимает элемент типа T.
+    void add(T item) {
+        set.add(item); // Если такой элемент уже есть, TreeSet его проигнорирует.
+    }
 
-    // Для строк всегда compareToIgnoreCase
-    public static class NameComparator implements Comparator<Сущность> {
-        public int compare(Сущность o1, Сущность o2) {
-            return o1.getPole1().compareToIgnoreCase(o2.getPole1());
+    // Метод ВЫВОДА на экран.
+    void print() {
+        System.out.print("Set: ");
+        
+        // Для прохода по Set мы используем Итератор.
+        // В сетах нельзя обратиться по индексу (как в массиве a[i]), поэтому нужен итератор.
+        // Iterator<T> — итератор для нашего типа T.
+        Iterator<T> it = set.iterator(); 
+        
+        // hasNext() проверяет: "есть ли еще элементы?"
+        while (it.hasNext()) {
+            // next() берет текущий элемент и переходит к следующему.
+            System.out.print(it.next() + " ");
         }
+        System.out.println(); // Перенос строки в конце
     }
 
-    // Для чисел всегда Integer.compare (или Double.compare)
-    public static class NumberComparator implements Comparator<Сущность> {
-        public int compare(Сущность o1, Сущность o2) {
-            return Integer.compare(o1.getPole2(), o2.getPole2());
+    // Метод ОБЪЕДИНЕНИЯ двух множеств (аналог union из ЛР16).
+    // Принимает другое множество того же типа (other) и возвращает новое объединенное множество.
+    MyGenericSet<T> union(MyGenericSet<T> other) {
+        
+        // 1. Создаем новое множество res и копируем туда текущее (this.set).
+        TreeSet<T> res = new TreeSet<T>(this.set);
+        
+        // 2. Берем итератор второго множества (other.set).
+        Iterator<T> it = other.set.iterator();
+        
+        // 3. Проходимся по второму множеству...
+        while (it.hasNext()) {
+            // ...и добавляем каждый его элемент в наш res.
+            // TreeSet сам отсортирует всё вместе и выкинет дубликаты!
+            res.add(it.next());
         }
+        
+        // 4. Возвращаем новое объединенное множество.
+        return new MyGenericSet<T>(res);
     }
 }
 ```
 
-## Файл 2: Менеджер.java
+---
 
-Менеджер меняешь на название базы (например, StudentGroup или Library). Имя своей сущности подставляешь в ArrayList.
-
-```java
-package arraylist;
-import java.util.ArrayList;
-
-public class Менеджер {
-    private ArrayList<Сущность> a;
-
-    public Менеджер() {
-        a = new ArrayList<Сущность>();
-    }
-
-    // Добавление
-    public void add(Сущность obj) {
-        a.add(obj);
-    }
-
-    // Вывод на экран
-    public void print() {
-        System.out.println("--- Spisok ---");
-        for (int i = 0; i < a.size(); i++) {
-            System.out.println(a.get(i).toString());
-        }
-    }
-
-    // !! ВАЖНО: УДАЛЕНИЕ (ВЫУЧИТЬ НАИЗУСТЬ)
-    public void del(String searchPole1) {
-        int p = -1; // Флаг, что не нашли
-        for (int i = 0; i < a.size(); i++) {
-            // Строки сравниваем через equalsIgnoreCase
-            if (a.get(i).getPole1().equalsIgnoreCase(searchPole1)) {
-                p = i; // Запоминаем индекс
-                break; // Выходим из цикла
-            }
-        }
-
-        if (p != -1) {
-            a.remove(p);
-            System.out.println("Udalen.");
-        } else {
-            System.out.println("Ne naiden.");
-        }
-    }
-
-    // Сортировки
-    public void sortByPole1() {
-        a.sort(new Сущность.NameComparator());
-    }
-
-    public void sortByPole2() {
-        a.sort(new Сущность.NumberComparator());
-    }
-}
-```
-
-## Файл 3: Main.java
-
-Самый важный файл для ввода. Сканеры sc и scL не меняй — это спасение от багов: один для чисел (nextInt), другой для строк (nextLine).
+Файл 2: Main.java (Как это использовать)
 
 ```java
-package arraylist;
-import java.util.Scanner;
-
 public class Main {
     public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);  // Для чисел (nextInt)
-        Scanner scL = new Scanner(System.in); // Для строк (nextLine)
-        Менеджер mgr = new Менеджер();
+        // --- РАБОТА С ЧИСЛАМИ ---
+        // Создаем дженерик-сет, подставляя вместо <T> тип <Integer>.
+        MyGenericSet<Integer> set1 = new MyGenericSet<>();
+        
+        set1.add(10);
+        set1.add(5);
+        set1.add(10); // Дубликат! TreeSet его не добавит.
+        
+        System.out.println("--- Первое множество (числа) ---");
+        set1.print(); // Выведет: 5 10 (отсортировал сам)
 
-        System.out.print("Vvedite kol-vo: ");
-        int n = sc.nextInt();
+        MyGenericSet<Integer> set2 = new MyGenericSet<>();
+        set2.add(10);
+        set2.add(20);
 
-        // Ввод данных
-        for (int i = 0; i < n; i++) {
-            System.out.print("Vvedite Pole1 (tekst): ");
-            String p1 = scL.nextLine(); // Читаем строку
+        System.out.println("--- Второе множество (числа) ---");
+        set2.print(); // Выведет: 10 20
 
-            System.out.print("Vvedite Pole2 (chislo): ");
-            int p2 = sc.nextInt();      // Читаем число
+        // Объединяем set1 и set2
+        MyGenericSet<Integer> unionSet = set1.union(set2);
+        System.out.println("--- Объединение ---");
+        // Выведет: 5 10 20 (10 не задублировалась, всё отсортировано)
+        unionSet.print(); 
 
-            // Создаем и добавляем
-            mgr.add(new Сущность(p1, p2));
-        }
-
-        // 1. Сортировка по тексту
-        System.out.println("\n--- Sort po Pole1 ---");
-        mgr.sortByPole1();
-        mgr.print();
-
-        // 2. Сортировка по числу
-        System.out.println("\n--- Sort po Pole2 ---");
-        mgr.sortByPole2();
-        mgr.print();
-
-        // 3. Удаление
-        System.out.print("\nVvedite Pole1 dlya udaleniya: ");
-        String delP1 = scL.nextLine();
-        mgr.del(delP1);
-
-        System.out.println("\n--- Posle udaleniya ---");
-        mgr.print();
-
-        sc.close();
-        scL.close();
+        // --- РАБОТА СО СТРОКАМИ ---
+        // Тот же самый класс, но теперь вместо <T> подставляем <String>.
+        MyGenericSet<String> words = new MyGenericSet<>();
+        words.add("Java");
+        words.add("Apple");
+        words.add("Java"); // Дубликат
+        
+        System.out.println("\n--- Множество строк ---");
+        // Выведет: Apple Java (по алфавиту)
+        words.print(); 
     }
 }
 ```
 
-## Как переделать под задание
+---
 
-Пример задания на контрольной:
-
-> Описать класс Студент (ФИО, Курс). Удалить по ФИО, отсортировать по ФИО и Курсу.
-
-1. Файл 1: Сущность → Student, pole1 → fio, pole2 → kurs.
-2. Геттеры по всему коду: getFio() и getKurs().
-3. Файл 2: Менеджер → StudentGroup, тип в ArrayList → Student.
-4. В del() сравнение меняешь на getFio().
-5. Файл 3: в Main правишь только тексты «Vvedite FIO» и «Vvedite Kurs».
-
-## Что перепроверить на контрольной
-
-**Ситуация · Как правильно**
-
-• Дробное поле — тип double, ввод через sc.nextDouble()
-• Компаратор для дробного — Double.compare(...)
-• Числа сравниваем через ==, строки — только .equalsIgnoreCase()
-• Конец Main — закрывай сканеры: sc.close(); scL.close();
-
-На контрольной держи эти три файла перед глазами — подстановка под задание занимает пару минут.
